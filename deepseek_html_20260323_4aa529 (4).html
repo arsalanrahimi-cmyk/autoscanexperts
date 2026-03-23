@@ -1,0 +1,694 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=yes">
+    <meta name="theme-color" content="#f97316">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="AutoScan Experts">
+    <title>AutoScan Experts | Professional Invoice System</title>
+    <link rel="icon" type="image/png" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='45' fill='%23f97316' stroke='white' stroke-width='2'/%3E%3Cpath d='M30 65 L35 45 L65 45 L70 65 L60 65 L55 55 L45 55 L40 65 L30 65Z' fill='black'/%3E%3Ccircle cx='40' cy='70' r='6' fill='black' stroke='white' stroke-width='1.5'/%3E%3Ccircle cx='60' cy='70' r='6' fill='black' stroke='white' stroke-width='1.5'/%3E%3Crect x='45' y='48' width='10' height='12' fill='white'/%3E%3C/svg%3E">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', system-ui, sans-serif; }
+        body { background: #f5f7fb; padding: 2rem 1.5rem; color: #1e1e2f; font-size: 20px; }
+        .app-container { max-width: 1400px; margin: 0 auto; }
+        .brand { background: #000; border-radius: 1.8rem; margin-bottom: 2rem; box-shadow: 0 12px 24px rgba(0,0,0,0.12); }
+        .brand-inner { background: linear-gradient(115deg, #000 0%, #1a1a1a 100%); border-radius: 1.6rem; padding: 1.2rem 2rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; border-left: 6px solid #f97316; }
+        .logo-area { display: flex; align-items: center; gap: 1rem; }
+        .logo-image { width: 48px; height: 48px; object-fit: contain; }
+        .logo-svg { width: 48px; height: 48px; }
+        .logo-area h1 { font-size: 1.9rem; font-weight: 800; color: white; display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+        .logo-area h1 span { background: #f97316; color: #000; font-size: 0.8rem; font-weight: 700; padding: 0.2rem 0.8rem; border-radius: 40px; }
+        .tagline { color: #f97316; font-weight: 500; font-size: 0.85rem; margin-top: 0.3rem; }
+        .company-info { text-align: right; font-size: 0.8rem; color: #ccc; }
+        .tabs { display: flex; gap: 0.75rem; flex-wrap: wrap; margin-bottom: 2rem; border-bottom: 1px solid #e2e8f0; padding-bottom: 0.5rem; }
+        .tab-btn { background: transparent; border: none; font-size: 1rem; font-weight: 600; padding: 0.6rem 1.5rem; border-radius: 40px; cursor: pointer; color: #334155; }
+        .tab-btn.active { background: #f97316; color: white; }
+        .tab-btn:not(.active):hover { background: #fff1e6; color: #f97316; }
+        .panel { display: none; animation: fadeIn 0.2s; }
+        .panel.active-panel { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(6px);} to { opacity: 1; transform: translateY(0);} }
+        .card { background: white; border-radius: 1.5rem; padding: 1.5rem; box-shadow: 0 8px 20px rgba(0,0,0,0.04); margin-bottom: 2rem; border: 1px solid #edf2f7; }
+        .card-header { font-size: 1.4rem; font-weight: 700; margin-bottom: 1.25rem; border-left: 5px solid #f97316; padding-left: 1rem; color: #0f172a; }
+        .form-grid { display: flex; flex-wrap: wrap; gap: 1.5rem; margin-bottom: 1.8rem; }
+        .input-group { flex: 1; min-width: 180px; }
+        .input-group label { font-weight: 600; display: block; margin-bottom: 0.4rem; font-size: 0.85rem; color: #2d3e50; }
+        .input-group input, .input-group select, .input-group textarea { width: 100%; padding: 0.65rem 0.9rem; border: 1px solid #cbd5e1; border-radius: 1rem; font-size: 0.9rem; background: #fff; }
+        .input-group input:focus, .input-group select:focus, .input-group textarea:focus { border-color: #f97316; outline: none; box-shadow: 0 0 0 2px rgba(249,115,22,0.2); }
+        table { width: 100%; border-collapse: collapse; margin: 1rem 0; }
+        th, td { text-align: left; padding: 0.75rem 0.5rem; border-bottom: 1px solid #e2e8f0; font-size: 0.9rem; }
+        th { background: #fef9f2; font-weight: 700; }
+        .remove-row { background: #fff0ef; border: none; padding: 0.3rem 0.7rem; border-radius: 2rem; cursor: pointer; color: #dc2626; }
+        .add-btn { background: #fff7ed; border: 1px dashed #f97316; padding: 0.5rem 1.2rem; border-radius: 2rem; font-weight: 600; color: #f97316; cursor: pointer; margin-top: 0.5rem; }
+        .totals-bar { background: #fefaf5; padding: 1rem 1.5rem; border-radius: 1.2rem; display: flex; justify-content: flex-end; gap: 2rem; flex-wrap: wrap; margin: 1rem 0; font-size: 1rem; }
+        .save-btn { background: #f97316; color: white; border: none; padding: 0.8rem 2rem; border-radius: 2rem; font-weight: bold; cursor: pointer; margin-right: 1rem; font-size: 1rem; }
+        .secondary-btn { background: #475569; }
+        .action-buttons { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+        .btn-sm { padding: 0.3rem 0.8rem; border-radius: 1.5rem; border: none; font-size: 0.75rem; font-weight: 500; cursor: pointer; }
+        .btn-view { background: #eef2ff; color: #1e40af; }
+        .btn-edit { background: #fff3e3; color: #f97316; }
+        .btn-del { background: #fee2e2; color: #b91c1c; }
+        .report-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1.2rem; margin-top: 1rem; }
+        .stat-card { background: #fefaf5; border-radius: 1.2rem; padding: 1.2rem; border-left: 6px solid #f97316; font-size: 1rem; }
+        .stat-value { font-size: 1.8rem; font-weight: 800; color: #0f172a; }
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); align-items: center; justify-content: center; z-index: 1000; }
+        .modal-content { background: white; max-width: 800px; width: 90%; border-radius: 1.5rem; padding: 1.8rem; max-height: 85vh; overflow-y: auto; font-size: 1rem; }
+        .search-bar { margin-bottom: 1rem; display: flex; gap: 0.5rem; flex-wrap: wrap; }
+        .search-bar input { flex: 1; padding: 0.5rem; border-radius: 2rem; border: 1px solid #ccc; font-size: 0.9rem; }
+        @media (max-width: 700px) { body { padding: 1rem; } .brand-inner { padding: 1rem; } }
+        .vehicle-section, .payment-section { background: #fefaf5; border-radius: 1rem; padding: 1rem; margin-bottom: 1.5rem; border: 1px solid #ffedd5; }
+        .warranty-footer { margin-top: 1.5rem; padding-top: 1rem; border-top: 1px dashed #f97316; font-size: 0.8rem; color: #4b5563; text-align: center; }
+        .signature-line { margin-top: 2rem; text-align: left; font-size: 0.9rem; }
+        .signature-line p { margin-top: 2rem; border-top: 1px solid #000; width: 60%; padding-top: 0.5rem; }
+        .logo-upload-btn { background: #f97316; color: white; border: none; padding: 0.4rem 1rem; border-radius: 2rem; font-size: 0.7rem; cursor: pointer; margin-left: 1rem; }
+        @media print {
+            body { background: white; padding: 0; margin: 0; }
+            .brand, .tabs, .search-bar, .save-btn, .add-btn, .action-buttons, .logo-upload-btn, #uploadLogoBtn, #cancelEditBtn, .tab-btn, .modal .save-btn, #printPdfBtn, #closeModalBtn { display: none; }
+            .modal { display: none; }
+            .modal-content { display: block; position: static; box-shadow: none; max-width: 100%; padding: 0; margin: 0; }
+            .card, .panel, .invoice-detail { box-shadow: none; border: none; padding: 0; margin: 0; }
+            .totals-bar, .vehicle-section, .payment-section { background: none; border: 1px solid #ddd; }
+            table { font-size: 12pt; }
+            .warranty-footer, .signature-line { font-size: 10pt; }
+            @page { size: A4; margin: 1.5cm; }
+        }
+    </style>
+</head>
+<body>
+<div class="app-container">
+    <div class="brand">
+        <div class="brand-inner">
+            <div class="logo-area">
+                <div id="logoContainer">
+                    <svg class="logo-svg" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <circle cx="50" cy="50" r="45" fill="#f97316" stroke="white" stroke-width="2"/>
+                        <path d="M30 65 L35 45 L65 45 L70 65 L60 65 L55 55 L45 55 L40 65 L30 65Z" fill="black"/>
+                        <circle cx="40" cy="70" r="6" fill="black" stroke="white" stroke-width="1.5"/>
+                        <circle cx="60" cy="70" r="6" fill="black" stroke="white" stroke-width="1.5"/>
+                        <rect x="45" y="48" width="10" height="12" fill="white"/>
+                    </svg>
+                </div>
+                <div>
+                    <h1>AutoScan EXPERTS <span>automotive diagnostics</span></h1>
+                    <div class="tagline">🔧 Mobile diagnostic • Precision scan • On‑site repair</div>
+                </div>
+                <button id="uploadLogoBtn" class="logo-upload-btn">🖼️ Change Logo</button>
+                <input type="file" id="logoFileInput" accept="image/*" style="display: none;">
+            </div>
+            <div class="company-info">
+                <div>4980 Evans Ave, Fremont, CA 94536</div>
+                <div>📞 (510) 750-0443 | ✉️ info@autoscanexperts.com</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="tabs">
+        <button class="tab-btn active" data-tab="invoiceTab">📄 + NEW INVOICE</button>
+        <button class="tab-btn" data-tab="listTab">📋 INVOICES</button>
+        <button class="tab-btn" data-tab="reportTab">📊 FINANCIAL REPORT</button>
+        <button class="tab-btn" data-tab="csvTab">📁 CSV BULK UPLOAD</button>
+    </div>
+
+    <div id="invoiceTab" class="panel active-panel">
+        <div class="card">
+            <div class="card-header">Create / Edit Invoice</div>
+            <div class="form-grid">
+                <div class="input-group"><label>Customer Name *</label><input type="text" id="customerName" placeholder="Full name / business"></div>
+                <div class="input-group"><label>Phone</label><input type="tel" id="customerPhone"></div>
+                <div class="input-group"><label>Email</label><input type="email" id="customerEmail"></div>
+                <div class="input-group"><label>Address</label><input type="text" id="customerAddress"></div>
+            </div>
+            <div class="vehicle-section">
+                <h3>🚗 Vehicle Information</h3>
+                <div class="form-grid" style="margin-bottom:0;">
+                    <div class="input-group"><label>Year</label><input type="text" id="vehicleYear" placeholder="e.g., 2020"></div>
+                    <div class="input-group"><label>Make</label><input type="text" id="vehicleMake" placeholder="e.g., Ford"></div>
+                    <div class="input-group"><label>Model</label><input type="text" id="vehicleModel" placeholder="e.g., F-150"></div>
+                    <div class="input-group"><label>VIN</label><input type="text" id="vin" placeholder="1HGCM82633A123456"></div>
+                </div>
+            </div>
+            <div class="form-grid">
+                <div class="input-group"><label>Invoice #</label><input type="text" id="invoiceNumber" readonly placeholder="Auto-generated"></div>
+                <div class="input-group"><label>Date</label><input type="date" id="invoiceDate"></div>
+                <div class="input-group"><label>Payment Terms</label><select id="paymentTerms"><option>Net 15</option><option>Net 30</option><option>Due on receipt</option></select></div>
+            </div>
+            <div class="card-header" style="margin-top:0.5rem;">🔧 Services & Parts</div>
+            <table id="itemsTable">
+                <thead><th>Type</th><th>Description</th><th>Qty</th><th>Unit Price ($)</th><th>Taxable</th><th>Amount ($)</th><th></th></thead>
+                <tbody id="itemsTableBody"></tbody>
+              </table>
+            <button type="button" id="addItemBtn" class="add-btn">+ Add Line</button>
+            <div class="input-group" style="margin-top:1rem;"><label>📝 Warranty Description (optional per job)</label><textarea id="warrantyDescription" rows="2" placeholder="e.g., Additional terms if any"></textarea></div>
+            <div class="totals-bar">
+                <div>Subtotal (Labor+Parts): <strong id="subtotalPreview">$0.00</strong></div>
+                <div>Taxable Parts Subtotal: <strong id="taxableSubtotal">$0.00</strong></div>
+                <div>Sales Tax: <strong id="taxPreview">$0.00</strong></div>
+                <div>Total Due: <strong id="totalPreview">$0.00</strong></div>
+            </div>
+            <div class="input-group" style="max-width: 220px;">
+                <label>Sales tax rate (%)</label>
+                <input type="number" id="taxRate" step="0.1" value="8.0">
+            </div>
+            <div class="payment-section">
+                <h3>💵 Payment</h3>
+                <div class="form-grid">
+                    <div class="input-group"><label>Amount Paid</label><input type="number" id="amountPaid" step="0.01" value="0"></div>
+                    <div class="input-group"><label>Remaining Balance</label><input type="text" id="balanceDue" readonly></div>
+                    <div class="input-group"><label>Payment Method</label><select id="paymentMethod"><option>Cash</option><option>Credit Card</option><option>Zelle</option><option>Check</option></select></div>
+                </div>
+            </div>
+            <div>
+                <button id="saveInvoiceBtn" class="save-btn">💾 Save Invoice</button>
+                <button id="cancelEditBtn" class="save-btn secondary-btn">✖ Cancel</button>
+                <input type="hidden" id="editingInvoiceId">
+                <span id="formStatusMsg" style="margin-left:1rem;color:#f97316;"></span>
+            </div>
+        </div>
+    </div>
+
+    <div id="listTab" class="panel">
+        <div class="card">
+            <div class="card-header">📑 All Invoices</div>
+            <div class="search-bar">
+                <input type="text" id="searchInput" placeholder="Search by customer, invoice #, vehicle...">
+                <button id="exportCsvBtn" class="add-btn">📎 Export to CSV</button>
+            </div>
+            <div style="overflow-x:auto;">
+                <table id="invoicesListTable" style="width:100%">
+                    <thead><th>Invoice #</th><th>Customer</th><th>Vehicle</th><th>Date</th><th>Total</th><th>Paid</th><th>Balance</th><th>Actions</th></thead>
+                    <tbody id="invoicesListBody"><td colspan="8">No invoices yet.</td></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div id="reportTab" class="panel">
+        <div class="card">
+            <div class="card-header">📈 Financial Report</div>
+            <div class="report-stats" id="reportStatsContainer"></div>
+        </div>
+    </div>
+
+    <div id="csvTab" class="panel">
+        <div class="card">
+            <div class="card-header">📁 Bulk Upload (CSV)</div>
+            <p>Upload a CSV file with columns: <strong>Invoice Number, Date, Customer Name, Customer Address, Phone, Email, Vehicle Info, Service Description, Labor Amount, Parts Amount, Tax Rate, Tax Amount, Total Amount, Amount Paid, Balance Due</strong></p>
+            <input type="file" id="csvFileInput" accept=".csv">
+            <button id="uploadCsvBtn" class="save-btn" style="margin-top:1rem;">Upload & Create Invoices</button>
+            <div id="csvStatus" style="margin-top:1rem;"></div>
+            <div style="margin-top:1rem;"><a href="#" id="downloadSampleCsv" style="color:#f97316;">Download Sample CSV Template</a></div>
+        </div>
+    </div>
+</div>
+
+<div id="invoiceModal" class="modal">
+    <div class="modal-content">
+        <div style="display: flex; justify-content: space-between;">
+            <h3>🔍 Invoice Details</h3>
+            <button id="closeModalBtn" style="background:none; border:none; font-size:1.8rem;">&times;</button>
+        </div>
+        <div id="modalInvoiceBody"></div>
+        <button id="printPdfBtn" class="save-btn" style="margin-top:1rem;">🖨️ Print / Save as PDF</button>
+    </div>
+</div>
+
+<script>
+    // Logo handling
+    let customLogoData = localStorage.getItem('autoscan_logo');
+    const logoContainer = document.getElementById('logoContainer');
+    function loadLogo() {
+        if (customLogoData) {
+            logoContainer.innerHTML = `<img src="${customLogoData}" class="logo-image" alt="Logo">`;
+        } else {
+            logoContainer.innerHTML = `<svg class="logo-svg" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <circle cx="50" cy="50" r="45" fill="#f97316" stroke="white" stroke-width="2"/>
+                <path d="M30 65 L35 45 L65 45 L70 65 L60 65 L55 55 L45 55 L40 65 L30 65Z" fill="black"/>
+                <circle cx="40" cy="70" r="6" fill="black" stroke="white" stroke-width="1.5"/>
+                <circle cx="60" cy="70" r="6" fill="black" stroke="white" stroke-width="1.5"/>
+                <rect x="45" y="48" width="10" height="12" fill="white"/>
+            </svg>`;
+        }
+    }
+    document.getElementById('uploadLogoBtn').onclick = () => document.getElementById('logoFileInput').click();
+    document.getElementById('logoFileInput').onchange = (e) => {
+        const file = e.target.files[0];
+        if (file && file.type.startsWith('image/')) {
+            const reader = new FileReader();
+            reader.onload = (ev) => { customLogoData = ev.target.result; localStorage.setItem('autoscan_logo', customLogoData); loadLogo(); };
+            reader.readAsDataURL(file);
+        } else alert('Select a valid image file.');
+    };
+    loadLogo();
+    function getLogoHtml() {
+        if (customLogoData) return `<img src="${customLogoData}" style="width:48px; height:48px; object-fit:contain;" alt="Logo">`;
+        return `<svg width="48" height="48" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="50" cy="50" r="45" fill="#f97316" stroke="white" stroke-width="2"/>
+            <path d="M30 65 L35 45 L65 45 L70 65 L60 65 L55 55 L45 55 L40 65 L30 65Z" fill="black"/>
+            <circle cx="40" cy="70" r="6" fill="black" stroke="white" stroke-width="1.5"/>
+            <circle cx="60" cy="70" r="6" fill="black" stroke="white" stroke-width="1.5"/>
+            <rect x="45" y="48" width="10" height="12" fill="white"/>
+        </svg>`;
+    }
+
+    let invoices = [];
+    function escapeHtml(str) { if (!str) return ''; return str.replace(/[&<>]/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[m])); }
+    function computeTotals(items, taxRatePercent) {
+        let subtotal = 0, taxableSubtotal = 0;
+        items.forEach(item => {
+            const amt = item.quantity * item.unitPrice;
+            item.amount = amt;
+            subtotal += amt;
+            if (item.taxable) taxableSubtotal += amt;
+        });
+        const taxAmount = taxableSubtotal * (taxRatePercent / 100);
+        const total = subtotal + taxAmount;
+        return { subtotal, taxableSubtotal, taxAmount, total };
+    }
+    function refreshInvoiceTotals() {
+        const items = [];
+        document.querySelectorAll('#itemsTableBody tr').forEach(row => {
+            const desc = row.querySelector('.item-desc').value.trim();
+            if (!desc) return;
+            const qty = parseFloat(row.querySelector('.item-qty').value) || 0;
+            const price = parseFloat(row.querySelector('.item-price').value) || 0;
+            const taxable = row.querySelector('.item-taxable').checked;
+            items.push({ quantity: qty, unitPrice: price, taxable, amount: qty*price });
+        });
+        const taxRate = parseFloat(document.getElementById('taxRate').value) || 0;
+        const { subtotal, taxableSubtotal, taxAmount, total } = computeTotals(items, taxRate);
+        document.getElementById('subtotalPreview').innerText = `$${subtotal.toFixed(2)}`;
+        document.getElementById('taxableSubtotal').innerText = `$${taxableSubtotal.toFixed(2)}`;
+        document.getElementById('taxPreview').innerText = `$${taxAmount.toFixed(2)} (${taxRate}%)`;
+        document.getElementById('totalPreview').innerText = `$${total.toFixed(2)}`;
+        const paid = parseFloat(document.getElementById('amountPaid').value) || 0;
+        document.getElementById('balanceDue').value = (total - paid).toFixed(2);
+    }
+    function createItemRow(item = null) {
+        const tr = document.createElement('tr');
+        const type = item ? item.type : "Labor";
+        const desc = item ? item.description : "";
+        const qty = item ? item.quantity : 1;
+        const price = item ? item.unitPrice : 0;
+        const taxable = item ? (item.taxable !== undefined ? item.taxable : (type === "Part")) : (type === "Part");
+        const amount = (qty * price).toFixed(2);
+        tr.innerHTML = `
+               <td><select class="item-type">${'<option value="Labor" '+(type==='Labor'?'selected':'')+'>⏱️ Labor (no tax)</option><option value="Part" '+(type==='Part'?'selected':'')+'>🔧 Part (taxable)</option>'}</select></td>
+               <td><input type="text" class="item-desc" value="${escapeHtml(desc)}" placeholder="Description" style="width:140px;"></td>
+               <td><input type="number" step="0.25" class="item-qty" value="${qty}" style="width:70px;"></td>
+               <td><input type="number" step="0.01" class="item-price" value="${price}" style="width:90px;"></td>
+              <td style="text-align:center"><input type="checkbox" class="item-taxable" ${taxable ? 'checked' : ''}></td>
+              <td class="item-amount-display">$${amount}</td>
+              <td><button class="remove-row">✖</button></td>
+        `;
+        const qtyInput = tr.querySelector('.item-qty');
+        const priceInput = tr.querySelector('.item-price');
+        const taxCheck = tr.querySelector('.item-taxable');
+        const typeSelect = tr.querySelector('.item-type');
+        const amountSpan = tr.querySelector('.item-amount-display');
+        function update() {
+            const q = parseFloat(qtyInput.value) || 0;
+            const p = parseFloat(priceInput.value) || 0;
+            amountSpan.innerText = `$${(q*p).toFixed(2)}`;
+            refreshInvoiceTotals();
+        }
+        qtyInput.addEventListener('input', update);
+        priceInput.addEventListener('input', update);
+        taxCheck.addEventListener('change', update);
+        typeSelect.addEventListener('change', e => { taxCheck.checked = (e.target.value === 'Part'); update(); });
+        tr.querySelector('.remove-row').addEventListener('click', () => { tr.remove(); refreshInvoiceTotals(); });
+        return tr;
+    }
+    function getFormInvoice() {
+        const items = [];
+        document.querySelectorAll('#itemsTableBody tr').forEach(row => {
+            const type = row.querySelector('.item-type').value;
+            const desc = row.querySelector('.item-desc').value.trim();
+            if (!desc) return;
+            const qty = parseFloat(row.querySelector('.item-qty').value) || 0;
+            const price = parseFloat(row.querySelector('.item-price').value) || 0;
+            const taxable = row.querySelector('.item-taxable').checked;
+            items.push({ type, description: desc, quantity: qty, unitPrice: price, taxable, amount: qty*price });
+        });
+        const taxRate = parseFloat(document.getElementById('taxRate').value) || 0;
+        const { subtotal, taxableSubtotal, taxAmount, total } = computeTotals(items, taxRate);
+        const paid = parseFloat(document.getElementById('amountPaid').value) || 0;
+        return {
+            invoiceNumber: document.getElementById('invoiceNumber').value,
+            customer: document.getElementById('customerName').value.trim(),
+            customerPhone: document.getElementById('customerPhone').value.trim(),
+            customerEmail: document.getElementById('customerEmail').value.trim(),
+            customerAddress: document.getElementById('customerAddress').value.trim(),
+            vehicleYear: document.getElementById('vehicleYear').value.trim(),
+            vehicleMake: document.getElementById('vehicleMake').value.trim(),
+            vehicleModel: document.getElementById('vehicleModel').value.trim(),
+            vin: document.getElementById('vin').value.trim(),
+            date: document.getElementById('invoiceDate').value,
+            paymentTerms: document.getElementById('paymentTerms').value,
+            items, warranty: document.getElementById('warrantyDescription').value.trim(),
+            taxRate, subtotal, taxableSubtotal, taxAmount, total, amountPaid: paid, balanceDue: total - paid,
+            paymentMethod: document.getElementById('paymentMethod').value
+        };
+    }
+    function saveInvoices() {
+        localStorage.setItem('autoscan_full_invoices', JSON.stringify(invoices));
+        renderInvoiceList();
+        renderReport();
+    }
+    function loadInvoices() {
+        const stored = localStorage.getItem('autoscan_full_invoices');
+        invoices = stored ? JSON.parse(stored) : [{
+            id: "INV-1001", invoiceNumber: "INV-1001", customer: "Speedy Motors", customerPhone: "555-234-5678", customerEmail: "speedy@motors.com", customerAddress: "123 Auto Ave",
+            vehicleYear: "2021", vehicleMake: "Toyota", vehicleModel: "Camry", vin: "4T1B11HKXKU123456",
+            date: new Date().toISOString().slice(0,10), paymentTerms: "Net 30", taxRate: 8.0,
+            items: [{ type: "Labor", description: "Diagnostic Scan", quantity: 1.5, unitPrice: 85, taxable: false, amount: 127.5 },
+                     { type: "Part", description: "Oxygen Sensor", quantity: 2, unitPrice: 45, taxable: true, amount: 90 }],
+            warranty: "12 months on parts, 90 days labor", subtotal: 217.5, taxableSubtotal: 90, taxAmount: 7.2, total: 224.7, amountPaid: 100, balanceDue: 124.7, paymentMethod: "Credit Card"
+        }];
+        saveInvoices();
+        renderInvoiceList();
+        renderReport();
+        updateInvoiceNumberField();
+    }
+    function getNextInvoiceNumber() { return invoices.length ? Math.max(...invoices.map(i => parseInt(i.invoiceNumber.split('-')[1]) || 0)) + 1 : 1001; }
+    function updateInvoiceNumberField() { document.getElementById('invoiceNumber').value = `INV-${getNextInvoiceNumber()}`; }
+    function resetForm() {
+        document.getElementById('customerName').value = "";
+        document.getElementById('customerPhone').value = "";
+        document.getElementById('customerEmail').value = "";
+        document.getElementById('customerAddress').value = "";
+        document.getElementById('vehicleYear').value = "";
+        document.getElementById('vehicleMake').value = "";
+        document.getElementById('vehicleModel').value = "";
+        document.getElementById('vin').value = "";
+        document.getElementById('invoiceDate').value = new Date().toISOString().slice(0,10);
+        document.getElementById('paymentTerms').value = "Net 30";
+        document.getElementById('warrantyDescription').value = "";
+        document.getElementById('taxRate').value = "8.0";
+        document.getElementById('amountPaid').value = "0";
+        document.getElementById('paymentMethod').value = "Cash";
+        const tbody = document.getElementById('itemsTableBody');
+        tbody.innerHTML = '';
+        tbody.appendChild(createItemRow({ type: "Labor", description: "Diagnostic service", quantity: 1, unitPrice: 75, taxable: false }));
+        tbody.appendChild(createItemRow({ type: "Part", description: "Replacement part", quantity: 1, unitPrice: 45, taxable: true }));
+        refreshInvoiceTotals();
+        document.getElementById('editingInvoiceId').value = "";
+        updateInvoiceNumberField();
+    }
+    function loadInvoiceForEdit(inv) {
+        resetForm();
+        document.getElementById('customerName').value = inv.customer;
+        document.getElementById('customerPhone').value = inv.customerPhone || "";
+        document.getElementById('customerEmail').value = inv.customerEmail || "";
+        document.getElementById('customerAddress').value = inv.customerAddress || "";
+        document.getElementById('vehicleYear').value = inv.vehicleYear || "";
+        document.getElementById('vehicleMake').value = inv.vehicleMake || "";
+        document.getElementById('vehicleModel').value = inv.vehicleModel || "";
+        document.getElementById('vin').value = inv.vin || "";
+        document.getElementById('invoiceDate').value = inv.date;
+        document.getElementById('paymentTerms').value = inv.paymentTerms || "Net 30";
+        document.getElementById('warrantyDescription').value = inv.warranty || "";
+        document.getElementById('taxRate').value = inv.taxRate || 8.0;
+        document.getElementById('amountPaid').value = inv.amountPaid || 0;
+        document.getElementById('paymentMethod').value = inv.paymentMethod || "Cash";
+        document.getElementById('invoiceNumber').value = inv.invoiceNumber;
+        const tbody = document.getElementById('itemsTableBody');
+        tbody.innerHTML = '';
+        inv.items.forEach(item => tbody.appendChild(createItemRow(item)));
+        refreshInvoiceTotals();
+        document.getElementById('editingInvoiceId').value = inv.id;
+        document.getElementById('formStatusMsg').innerHTML = `✏️ Editing ${inv.invoiceNumber}`;
+        document.querySelector('[data-tab="invoiceTab"]').click();
+    }
+    function saveCurrentInvoice() {
+        let formData = getFormInvoice();
+        if (!formData.customer) { alert("Customer name required"); return; }
+        if (!formData.date) { alert("Date required"); return; }
+        if (formData.items.length === 0) { alert("Add at least one line item"); return; }
+        const editingId = document.getElementById('editingInvoiceId').value;
+        if (editingId) {
+            const index = invoices.findIndex(i => i.id === editingId);
+            if (index !== -1) {
+                invoices[index] = { ...invoices[index], ...formData, id: editingId };
+                saveInvoices();
+                resetForm();
+                document.getElementById('formStatusMsg').innerText = '✅ Invoice updated';
+                setTimeout(() => document.getElementById('formStatusMsg').innerText = '', 2000);
+            }
+        } else {
+            const newId = `INV-${getNextInvoiceNumber()}`;
+            formData.invoiceNumber = newId;
+            formData.id = newId;
+            invoices.push(formData);
+            saveInvoices();
+            resetForm();
+            document.getElementById('formStatusMsg').innerText = `✅ Invoice ${newId} saved`;
+            setTimeout(() => document.getElementById('formStatusMsg').innerText = '', 2000);
+        }
+        updateInvoiceNumberField();
+        document.querySelector('[data-tab="listTab"]').click();
+    }
+    function renderInvoiceList() {
+        const tbody = document.getElementById('invoicesListBody');
+        const searchTerm = document.getElementById('searchInput')?.value.toLowerCase() || "";
+        const filtered = invoices.filter(inv => 
+            inv.customer.toLowerCase().includes(searchTerm) || 
+            inv.invoiceNumber.toLowerCase().includes(searchTerm) ||
+            `${inv.vehicleMake} ${inv.vehicleModel}`.toLowerCase().includes(searchTerm)
+        );
+        if (!filtered.length) { tbody.innerHTML = '<tr><td colspan="8">No invoices match.</td></tr>'; return; }
+        tbody.innerHTML = '';
+        filtered.forEach(inv => {
+            const row = tbody.insertRow();
+            row.insertCell(0).innerText = inv.invoiceNumber;
+            row.insertCell(1).innerText = inv.customer;
+            row.insertCell(2).innerText = `${inv.vehicleYear || ''} ${inv.vehicleMake || ''} ${inv.vehicleModel || ''}`.trim() || '—';
+            row.insertCell(3).innerText = inv.date;
+            row.insertCell(4).innerHTML = `<strong>$${inv.total.toFixed(2)}</strong>`;
+            row.insertCell(5).innerText = `$${(inv.amountPaid || 0).toFixed(2)}`;
+            row.insertCell(6).innerText = `$${(inv.balanceDue || 0).toFixed(2)}`;
+            const actions = row.insertCell(7);
+            actions.className = "action-buttons";
+            actions.innerHTML = `
+                <button class="btn-sm btn-view" data-id="${inv.id}">View</button>
+                <button class="btn-sm btn-edit" data-id="${inv.id}">Edit</button>
+                <button class="btn-sm btn-del" data-id="${inv.id}">Del</button>
+            `;
+        });
+        document.querySelectorAll('.btn-view').forEach(btn => btn.onclick = () => viewInvoice(btn.dataset.id));
+        document.querySelectorAll('.btn-edit').forEach(btn => btn.onclick = () => loadInvoiceForEdit(invoices.find(i=>i.id===btn.dataset.id)));
+        document.querySelectorAll('.btn-del').forEach(btn => btn.onclick = () => { if(confirm('Delete?')) { invoices = invoices.filter(i=>i.id!==btn.dataset.id); saveInvoices(); if(document.getElementById('editingInvoiceId').value===btn.dataset.id) resetForm(); renderInvoiceList(); renderReport(); } });
+    }
+    const warrantyFooterText = "Warranty Summary: All services performed by AutoScan Experts are backed by a limited 90-day or 3,000-mile warranty (whichever comes first) covering defects in workmanship and parts supplied by us. Warranty is valid only for the original service performed and requires proof of invoice; exclusions apply for misuse, normal wear, or unauthorized repairs.";
+    function viewInvoice(id) {
+        const inv = invoices.find(i => i.id === id);
+        if (!inv) return;
+        const modalBody = document.getElementById('modalInvoiceBody');
+        let itemsHtml = `<table style="width:100%"><thead><th>Type</th><th>Description</th><th>Qty</th><th>Unit $</th><th>Taxable</th><th>Amount</th></thead><tbody>`;
+        inv.items.forEach(item => {
+            itemsHtml += `<tr><td>${item.type}</td><td>${escapeHtml(item.description)}</td><td>${item.quantity}</td><td>$${item.unitPrice.toFixed(2)}</td><td>${item.taxable ? 'Yes' : 'No'}</td><td>$${item.amount.toFixed(2)}</td></tr>`;
+        });
+        itemsHtml += `</tbody></table>`;
+        modalBody.innerHTML = `
+            <div style="text-align:center; margin-bottom:20px;">
+                <div style="display:flex; justify-content:center; align-items:center; gap:1rem;">${getLogoHtml()}<h1>AutoScan EXPERTS</h1></div>
+                <p>4980 Evans Ave, Fremont, CA 94536 | 📞 (510) 750-0443 | ✉️ info@autoscanexperts.com</p><hr/>
+            </div>
+            <div><strong>Invoice #:</strong> ${inv.invoiceNumber}</div>
+            <div><strong>Customer:</strong> ${escapeHtml(inv.customer)} | ${inv.customerPhone || ''} | ${inv.customerEmail || ''}</div>
+            <div><strong>Address:</strong> ${escapeHtml(inv.customerAddress || '—')}</div>
+            <div><strong>Vehicle:</strong> ${inv.vehicleYear || ''} ${inv.vehicleMake || ''} ${inv.vehicleModel || ''} (VIN: ${inv.vin || '—'})</div>
+            <div><strong>Date:</strong> ${inv.date} | Terms: ${inv.paymentTerms}</div><hr/>
+            <h4>Services & Parts</h4>${itemsHtml}
+            ${inv.warranty ? `<div><strong>Per-Job Warranty:</strong> ${escapeHtml(inv.warranty)}</div><hr/>` : ''}
+            <div style="text-align:right">
+                <div>Subtotal: $${inv.subtotal.toFixed(2)}</div>
+                <div>Taxable Parts: $${inv.taxableSubtotal.toFixed(2)}</div>
+                <div>Sales Tax (${inv.taxRate || 8}%): $${inv.taxAmount.toFixed(2)}</div>
+                <div><strong>Total Due: $${inv.total.toFixed(2)}</strong></div>
+                <div>Amount Paid: $${(inv.amountPaid || 0).toFixed(2)}</div>
+                <div>Balance Due: $${(inv.balanceDue || 0).toFixed(2)}</div>
+                <div>Payment Method: ${inv.paymentMethod || '—'}</div>
+            </div>
+            <div class="warranty-footer"><strong>🔧 AutoScan Experts Warranty</strong><br>${warrantyFooterText}</div>
+            <div class="signature-line">
+                <p>Customer Signature: _________________________</p>
+                <p style="font-size:0.8rem; margin-top:0.5rem;">Date: _______________</p>
+            </div>
+        `;
+        document.getElementById('invoiceModal').style.display = 'flex';
+        document.getElementById('printPdfBtn').onclick = () => printInvoiceAsPDF(inv);
+    }
+    async function printInvoiceAsPDF(inv) {
+        const printDiv = document.createElement('div');
+        printDiv.style.padding = '20px';
+        printDiv.style.backgroundColor = 'white';
+        printDiv.style.fontFamily = 'Inter, sans-serif';
+        printDiv.innerHTML = `
+            <div style="text-align:center; margin-bottom:20px;"><div style="display:flex; justify-content:center; align-items:center; gap:1rem;">${getLogoHtml()}<h1>AutoScan EXPERTS</h1></div>
+            <p>4980 Evans Ave, Fremont, CA 94536 | 📞 (510) 750-0443 | ✉️ info@autoscanexperts.com</p><hr/></div>
+            <h3>INVOICE: ${inv.invoiceNumber}</h3>
+            <p><strong>Customer:</strong> ${inv.customer}<br>${inv.customerAddress || ''}<br>${inv.customerPhone || ''} | ${inv.customerEmail || ''}</p>
+            <p><strong>Vehicle:</strong> ${inv.vehicleYear || ''} ${inv.vehicleMake || ''} ${inv.vehicleModel || ''} (VIN: ${inv.vin || '—'})<br><strong>Date:</strong> ${inv.date} | Terms: ${inv.paymentTerms}</p>
+            <table border="1" cellpadding="5" style="width:100%; border-collapse:collapse;">
+                <thead><th>Type</th><th>Description</th><th>Qty</th><th>Unit $</th><th>Taxable</th><th>Amount</th></thead>
+                <tbody>${inv.items.map(item => `<tr><td>${item.type}</td><td>${item.description}</td><td>${item.quantity}</td><td>$${item.unitPrice.toFixed(2)}</td><td>${item.taxable ? 'Yes' : 'No'}</td><td>$${item.amount.toFixed(2)}</td></tr>`).join('')}</tbody>
+            </table>
+            ${inv.warranty ? `<p><strong>Per-Job Warranty:</strong> ${inv.warranty}</p>` : ''}
+            <div style="text-align:right; margin-top:20px;">
+                <p>Subtotal: $${inv.subtotal.toFixed(2)}</p>
+                <p>Taxable Parts: $${inv.taxableSubtotal.toFixed(2)}</p>
+                <p>Sales Tax (${inv.taxRate || 8}%): $${inv.taxAmount.toFixed(2)}</p>
+                <h3>Total: $${inv.total.toFixed(2)}</h3>
+                <p>Amount Paid: $${(inv.amountPaid||0).toFixed(2)}</p>
+                <p>Balance Due: $${(inv.balanceDue||0).toFixed(2)}</p>
+                <p>Payment Method: ${inv.paymentMethod || '—'}</p>
+            </div>
+            <div style="margin-top: 1.5rem; padding-top: 1rem; border-top: 1px dashed #f97316; font-size: 0.75rem; color: #4b5563; text-align: center;">
+                <strong>🔧 AutoScan Experts Warranty</strong><br>${warrantyFooterText}
+            </div>
+            <div class="signature-line" style="margin-top: 2rem;">
+                <p>Customer Signature: _________________________</p>
+                <p style="font-size:0.8rem;">Date: _______________</p>
+            </div>
+        `;
+        document.body.appendChild(printDiv);
+        const canvas = await html2canvas(printDiv, { scale: 2 });
+        const imgData = canvas.toDataURL('image/png');
+        const { jsPDF } = window.jspdf;
+        const pdf = new jsPDF('p', 'mm', 'a4');
+        const imgWidth = 190;
+        const pageHeight = 277;
+        const imgHeight = (canvas.height * imgWidth) / canvas.width;
+        let heightLeft = imgHeight, position = 0;
+        pdf.addImage(imgData, 'PNG', 10, position, imgWidth, imgHeight);
+        heightLeft -= pageHeight;
+        while (heightLeft > 0) {
+            position = heightLeft - imgHeight;
+            pdf.addPage();
+            pdf.addImage(imgData, 'PNG', 10, position, imgWidth, imgHeight);
+            heightLeft -= pageHeight;
+        }
+        pdf.save(`Invoice_${inv.invoiceNumber}.pdf`);
+        document.body.removeChild(printDiv);
+    }
+    function renderReport() {
+        let totalRevenue = 0, totalTax = 0, totalPaid = 0, totalOutstanding = 0;
+        invoices.forEach(inv => { totalRevenue += inv.total; totalTax += inv.taxAmount; totalPaid += inv.amountPaid || 0; totalOutstanding += inv.balanceDue || 0; });
+        document.getElementById('reportStatsContainer').innerHTML = `
+            <div class="stat-card"><div class="stat-value">${invoices.length}</div><div>Total Invoices</div></div>
+            <div class="stat-card"><div class="stat-value">$${totalRevenue.toFixed(2)}</div><div>Total Revenue</div></div>
+            <div class="stat-card"><div class="stat-value">$${totalTax.toFixed(2)}</div><div>Total Sales Tax</div></div>
+            <div class="stat-card"><div class="stat-value">$${totalPaid.toFixed(2)}</div><div>Total Collected</div></div>
+            <div class="stat-card"><div class="stat-value">$${totalOutstanding.toFixed(2)}</div><div>Outstanding Balance</div></div>
+        `;
+    }
+    document.getElementById('addItemBtn').onclick = () => document.getElementById('itemsTableBody').appendChild(createItemRow());
+    document.getElementById('saveInvoiceBtn').onclick = saveCurrentInvoice;
+    document.getElementById('cancelEditBtn').onclick = () => { resetForm(); document.getElementById('formStatusMsg').innerText = 'Edit cancelled'; setTimeout(() => document.getElementById('formStatusMsg').innerText = '', 1500); };
+    document.getElementById('amountPaid').addEventListener('input', refreshInvoiceTotals);
+    document.getElementById('taxRate').addEventListener('input', refreshInvoiceTotals);
+    document.getElementById('closeModalBtn').onclick = () => document.getElementById('invoiceModal').style.display = 'none';
+    window.onclick = e => { if (e.target === document.getElementById('invoiceModal')) document.getElementById('invoiceModal').style.display = 'none'; };
+    document.getElementById('searchInput').addEventListener('input', renderInvoiceList);
+    document.getElementById('exportCsvBtn').onclick = () => {
+        const rows = [["Invoice Number","Date","Customer Name","Customer Address","Phone","Email","Vehicle Info","Service Description","Labor Amount","Parts Amount","Tax Rate","Tax Amount","Total Amount","Amount Paid","Balance Due"]];
+        invoices.forEach(inv => {
+            const labor = inv.items.find(i => i.type === "Labor");
+            const parts = inv.items.find(i => i.type === "Part");
+            rows.push([inv.invoiceNumber, inv.date, inv.customer, inv.customerAddress || '', inv.customerPhone || '', inv.customerEmail || '',
+                `${inv.vehicleYear || ''} ${inv.vehicleMake || ''} ${inv.vehicleModel || ''}`.trim(),
+                labor?.description || '', labor?.amount || 0, parts?.amount || 0, inv.taxRate || 8, inv.taxAmount, inv.total, inv.amountPaid, inv.balanceDue]);
+        });
+        const csv = rows.map(r => r.map(c => `"${c}"`).join(",")).join("\n");
+        const blob = new Blob([csv], { type: "text/csv" });
+        const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = "AutoScan_Invoices.csv"; a.click();
+    };
+    document.getElementById('uploadCsvBtn').onclick = () => {
+        const file = document.getElementById('csvFileInput').files[0];
+        if (!file) { alert("Select a CSV file"); return; }
+        Papa.parse(file, { header: true, skipEmptyLines: true, complete: (res) => {
+            const newInv = [];
+            res.data.forEach(row => {
+                if (!row['Customer Name']) return;
+                const inv = { id: `INV-${Date.now()}-${Math.random()}`, invoiceNumber: row['Invoice Number'] || `CSV-${Date.now()}`, customer: row['Customer Name'], customerAddress: row['Customer Address'] || '', customerPhone: row['Phone'] || '', customerEmail: row['Email'] || '', vehicleYear: '', vehicleMake: '', vehicleModel: '', vin: '', date: row['Date'] || new Date().toISOString().slice(0,10), paymentTerms: "Net 30", items: [], warranty: '', taxRate: parseFloat(row['Tax Rate']) || 8, amountPaid: parseFloat(row['Amount Paid']) || 0, paymentMethod: '' };
+                if (row['Service Description'] || row['Labor Amount']) inv.items.push({ type: "Labor", description: row['Service Description'] || "Labor", quantity: 1, unitPrice: parseFloat(row['Labor Amount']) || 0, taxable: false, amount: parseFloat(row['Labor Amount']) || 0 });
+                if (row['Parts Amount']) inv.items.push({ type: "Part", description: "Parts", quantity: 1, unitPrice: parseFloat(row['Parts Amount']), taxable: true, amount: parseFloat(row['Parts Amount']) });
+                const { subtotal, taxableSubtotal, taxAmount, total } = computeTotals(inv.items, inv.taxRate);
+                inv.subtotal = subtotal; inv.taxableSubtotal = taxableSubtotal; inv.taxAmount = taxAmount; inv.total = total; inv.balanceDue = total - inv.amountPaid;
+                newInv.push(inv);
+            });
+            invoices.push(...newInv); saveInvoices(); document.getElementById('csvStatus').innerHTML = `<span style="color:green;">✅ ${newInv.length} invoices imported.</span>`;
+        }});
+    };
+    document.getElementById('downloadSampleCsv').onclick = (e) => {
+        e.preventDefault();
+        const sample = `Invoice Number,Date,Customer Name,Customer Address,Phone,Email,Vehicle Info,Service Description,Labor Amount,Parts Amount,Tax Rate,Tax Amount,Total Amount,Amount Paid,Balance Due\nINV-1001,2025-03-21,John Doe,123 Main St,5551234,john@email.com,"2020 Ford F-150","Full diagnostic",120,0,8,0,120,50,70`;
+        const blob = new Blob([sample], { type: "text/csv" });
+        const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = "sample_invoice_template.csv"; a.click();
+    };
+    const tabs = document.querySelectorAll('.tab-btn');
+    tabs.forEach(btn => btn.addEventListener('click', () => {
+        tabs.forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        document.querySelectorAll('.panel').forEach(p => p.classList.remove('active-panel'));
+        document.getElementById(btn.dataset.tab).classList.add('active-panel');
+        if (btn.dataset.tab === 'listTab') renderInvoiceList();
+        if (btn.dataset.tab === 'reportTab') renderReport();
+    }));
+    loadInvoices();
+    resetForm();
+    document.getElementById('invoiceDate').value = new Date().toISOString().slice(0,10);
+    refreshInvoiceTotals();
+
+    // PWA: manifest and service worker
+    const manifest = {
+        name: "AutoScan Experts Invoice",
+        short_name: "AutoScanInv",
+        description: "Professional automotive diagnostic invoicing",
+        start_url: ".",
+        display: "standalone",
+        background_color: "#ffffff",
+        theme_color: "#f97316",
+        icons: [{
+            src: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='45' fill='%23f97316' stroke='white' stroke-width='2'/%3E%3Cpath d='M30 65 L35 45 L65 45 L70 65 L60 65 L55 55 L45 55 L40 65 L30 65Z' fill='black'/%3E%3Ccircle cx='40' cy='70' r='6' fill='black' stroke='white' stroke-width='1.5'/%3E%3Ccircle cx='60' cy='70' r='6' fill='black' stroke='white' stroke-width='1.5'/%3E%3Crect x='45' y='48' width='10' height='12' fill='white'/%3E%3C/svg%3E",
+            sizes: "any", type: "image/svg+xml", purpose: "any maskable"
+        }]
+    };
+    const manifestBlob = new Blob([JSON.stringify(manifest)], { type: "application/json" });
+    const manifestURL = URL.createObjectURL(manifestBlob);
+    const manifestLink = document.createElement('link');
+    manifestLink.rel = 'manifest';
+    manifestLink.href = manifestURL;
+    document.head.appendChild(manifestLink);
+
+    const serviceWorkerCode = `
+        const CACHE_NAME = 'autoscan-cache-v1';
+        const urlsToCache = [
+            '/',
+            location.pathname,
+            'https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js',
+            'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js',
+            'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js'
+        ];
+        self.addEventListener('install', event => {
+            event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(urlsToCache)));
+        });
+        self.addEventListener('fetch', event => {
+            event.respondWith(caches.match(event.request).then(response => response || fetch(event.request)));
+        });
+        self.addEventListener('activate', event => {
+            event.waitUntil(caches.keys().then(keys => Promise.all(keys.map(key => { if (key !== CACHE_NAME) return caches.delete(key); }))));
+        });
+    `;
+    const swBlob = new Blob([serviceWorkerCode], { type: 'application/javascript' });
+    const swURL = URL.createObjectURL(swBlob);
+    if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register(swURL).catch(err => console.log('SW registration failed', err));
+    }
+</script>
+</body>
+</html>
